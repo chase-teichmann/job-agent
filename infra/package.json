@@ -1,0 +1,23 @@
+{
+  "name": "job-agent-infra",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "deploy": "cdk deploy --require-approval never",
+    "deploy:with-cert": "cdk deploy --context certArn=arn:aws:acm:us-east-1:ACCOUNT:certificate/ID --require-approval never",
+    "diff": "cdk diff",
+    "synth": "cdk synth",
+    "destroy": "cdk destroy"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.130.0",
+    "constructs": "^10.3.0",
+    "source-map-support": "^0.5.21"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.30",
+    "aws-cdk": "^2.130.0",
+    "typescript": "^5.4.3"
+  }
+}
