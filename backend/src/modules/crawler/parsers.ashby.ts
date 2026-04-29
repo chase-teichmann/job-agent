@@ -1,6 +1,6 @@
 import axios from 'axios';
 import type { ParsedJob } from './parsers';
-import { normalizeLocation } from './parsers';
+import { normalizeLocation, extractSalary } from './parsers';
 
 interface AshbyJob {
   id?: string;
@@ -13,6 +13,14 @@ interface AshbyJob {
   location?: { name?: string };
   team?: { name?: string };
   employmentType?: string;
+  compensation?: {
+    summaryComponents?: Array<{
+      compensationRangeMin?: number;
+      compensationRangeMax?: number;
+      payPeriod?: string;
+      currencyCode?: string;
+    }>;
+  };
 }
 
 /**
@@ -31,12 +39,28 @@ export async function parseAshby(companySlug: string): Promise<ParsedJob[]> {
 
   const jobs: AshbyJob[] = response.data?.data?.jobBoard?.jobPostings ?? [];
 
-  return jobs.map((job) => ({
-    title: job.title ?? '',
-    url: job.jobPostingUrl ?? `https://jobs.ashbyhq.com/${companySlug}/${job.id}`,
-    location: formatAshbyLocation(job),
-    description: stripHtml(job.descriptionHtml ?? job.descriptionPlain ?? ''),
-  }));
+  return jobs.map((job) => {
+    const description = stripHtml(job.descriptionHtml ?? job.descriptionPlain ?? '');
+    return {
+      title: job.title ?? '',
+      url: job.jobPostingUrl ?? `https://jobs.ashbyhq.com/${companySlug}/${job.id}`,
+      location: formatAshbyLocation(job),
+      description,
+      salary: formatAshbySalary(job.compensation) ?? extractSalary(description),
+    };
+  });
+}
+
+function formatAshbySalary(comp?: AshbyJob['compensation']): string | null {
+  const range = comp?.summaryComponents?.[0];
+  if (!range?.compensationRangeMin && !range?.compensationRangeMax) return null;
+  const cur = range.currencyCode ?? 'USD';
+  const fmt = (n: number) => n >= 1000 ? `${cur} ${(n / 1000).toFixed(0)}k` : `${cur} ${n}`;
+  if (range.compensationRangeMin && range.compensationRangeMax) {
+    return `${fmt(range.compensationRangeMin)} – ${fmt(range.compensationRangeMax)}`;
+  }
+  if (range.compensationRangeMin) return `${fmt(range.compensationRangeMin)}+`;
+  return null;
 }
 
 function formatAshbyLocation(job: AshbyJob): string {
@@ -67,6 +91,14 @@ const JOB_BOARD_QUERY = `
         location { name }
         team { name }
         employmentType
+        compensation {
+          summaryComponents {
+            compensationRangeMin
+            compensationRangeMax
+            payPeriod
+            currencyCode
+          }
+        }
       }
     }
   }

@@ -1,0 +1,182 @@
+{
+  "signals": [
+    {
+      "pattern": "\\b(full-stack|full stack)\\b",
+      "score": 8,
+      "label": "Full-stack role",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(typescript|ts)\\b",
+      "score": 5,
+      "label": "TypeScript",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(ai.?powered|ai.?native|llm|large language model|openai|claude|gpt|generative ai|ai integration|cursor|copilot)\\b",
+      "score": 4,
+      "label": "AI/LLM integration",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(startup|series [a-c]|seed.?stage|growth.?stage|early.?stage|scale.?up)\\b",
+      "score": 4,
+      "label": "Growth-stage company",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(shopify|bigcommerce|e-?commerce|ecommerce|retail tech|commerce platform|merchant platform)\\b",
+      "score": 3,
+      "label": "E-commerce domain",
+      "enabled": true
+    },
+    {
+      "pattern": "\\bnode\\.?js\\b",
+      "score": 3,
+      "label": "Node.js",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(react|reactJs)\\b",
+      "score": 3,
+      "label": "React",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(remote|remote.?first|fully remote|work from anywhere|distributed team)\\b",
+      "score": 10,
+      "label": "Remote position",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(angular|angularjs)\\b",
+      "score": 2,
+      "label": "Angular",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(aws|amazon web services)\\b",
+      "score": 2,
+      "label": "AWS",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(billing|subscriptions?|payments?|invoic|recurly|stripe|chargebee|revenue recognition)\\b",
+      "score": 2,
+      "label": "Billing/payments",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(nestjs|express|hono|fastify|tsoa)\\b",
+      "score": 2,
+      "label": "Node.js framework",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(postgres|postgresql|sql)\\b",
+      "score": 2,
+      "label": "PostgreSQL/SQL",
+      "enabled": true
+    },
+    {
+      "pattern": "\\bredis\\b",
+      "score": 2,
+      "label": "Redis",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(senior|sr\\.?|lead engineer|lead developer)\\b",
+      "score": 2,
+      "label": "Seniority match",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(graphql|rest api|restful)\\b",
+      "score": 1,
+      "label": "API experience",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(docker|kubernetes|k8s|ecs|fargate|lambda)\\b",
+      "score": 1,
+      "label": "Container/serverless infra",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(data pipeline|ingestion|event.?driven|webhook|message queue|sqs|kafka)\\b",
+      "score": 1,
+      "label": "Data pipeline experience",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(terraform|infrastructure as code|iac|cloudformation|pulumi)\\b",
+      "score": 1,
+      "label": "Infrastructure as code",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(performance|scalab|high.?throughput|query optimization|indexing)\\b",
+      "score": 1,
+      "label": "Performance/scalability focus",
+      "enabled": true
+    }
+  ],
+  "disqualifiers": [
+    {
+      "pattern": "\\b(onsite|on-site|in-office|in office|office required|office only|office-based|office-first|office based|office first|no remote|no remote work|relocation required|not remote eligible|physically present|in-person required|in person required|must be local|work from office|work from our office|work from the office|office presence required|presence required|presence expected|presence mandatory|on site required|on site only)\\b",
+      "label": "On-site only",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(hybrid|hybrid work|hybrid remote|remote hybrid|partially remote|partially in-office|flexible work arrangement|flex work arrangement|split office home|mix of remote|office days per week|days in office|days in the office|days at the office|days on site|days on-site|in office days|in-office days)\\b",
+      "label": "Hybrid role",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(frontend[\\s-]only|front-end only|ui[\\s-]only)\\b",
+      "label": "Frontend-only role",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(ios|android|mobile[\\s-]only)\\b",
+      "label": "Mobile-only role",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(ruby on rails|\\.net framework|c#|java spring|php laravel)\\b",
+      "label": "Stack mismatch",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(intern|internship|entry.?level|jr\\.? |junior developer)\\b",
+      "label": "Too junior",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(principal engineer|distinguished engineer|vp of engineering|chief technology officer|engineering director)\\b",
+      "label": "Too senior/executive",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(blockchain|cryptocurrency|crypto|web3|defi|nft|solidity|ethereum|smart contract)\\b",
+      "label": "Blockchain/crypto domain",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(data scientist|machine learning engineer|ml engineer|deep learning engineer|computer vision engineer|nlp engineer|research scientist|model training)\\b",
+      "label": "ML research role",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(embedded systems|firmware|fpga|bare.?metal|rtos|microcontroller|device driver)\\b",
+      "label": "Embedded/firmware role",
+      "enabled": true
+    },
+    {
+      "pattern": "\\b(game development|game engine|unity3d|unreal engine|gamedev|game studio)\\b",
+      "label": "Gaming industry",
+      "enabled": true
+    }
+  ],
+  "updatedAt": "2026-04-20T13:54:44.849Z"
+}

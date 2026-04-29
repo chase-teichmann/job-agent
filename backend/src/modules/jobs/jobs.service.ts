@@ -1,6 +1,27 @@
 import { Repository, LessThan } from 'typeorm';
 import { Job, JobStatus, PipelineStage } from './job.entity';
 
+// ── URL normalisation ─────────────────────────────────────────────────────────
+// Strip well-known tracking query parameters so the same job posting reached
+// via different referral links is treated as a single record.
+const TRACKING_PARAMS = [
+  'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term',
+  'ref', 'source', 'gh_src', 'lever-source', 'lever-origin', 'ashby_source',
+];
+
+export function normalizeJobUrl(raw: string): string {
+  try {
+    const u = new URL(raw);
+    TRACKING_PARAMS.forEach(p => u.searchParams.delete(p));
+    // Collapse trailing slash on path so /jobs/123 and /jobs/123/ match
+    u.pathname = u.pathname.replace(/\/+$/, '') || '/';
+    // Lowercase protocol + host; preserve path/query case (slugs can be case-sensitive)
+    return `${u.protocol}//${u.host}${u.pathname}${u.search}${u.hash}`;
+  } catch {
+    return raw; // unparseable URLs are stored as-is
+  }
+}
+
 export class JobsService {
   constructor(private readonly jobRepo: Repository<Job>) {}
 
@@ -16,7 +37,20 @@ export class JobsService {
       .where('job.status = :status', { status: JobStatus.ACTIVE })
       .andWhere('job.reviewed = false')
       .andWhere('job.firstSeen > :cutoff', { cutoff })
-      .andWhere('job.matchScore >= :min', { min: effectiveMin });
+      .andWhere('job.matchScore >= :min', { min: effectiveMin })
+      // Remote-only: allow only clearly-remote or unknown locations.
+      // Exclude: specific cities, Hybrid (even if it says "Hybrid Remote"), on-site indicators.
+      .andWhere(`(
+        job.location IN ('Remote', 'Unknown', 'See listing')
+        OR (
+          job.location ILIKE '%remote%'
+          AND job.location NOT ILIKE '%hybrid%'
+          AND job.location NOT ILIKE '%office%'
+          AND job.location NOT ILIKE '%onsite%'
+          AND job.location NOT ILIKE '%on-site%'
+          AND job.location NOT ILIKE '%in-person%'
+        )
+      )`);
 
     if (filters.location) qb.andWhere('job.location ILIKE :loc', { loc: `%${filters.location}%` });
     if (filters.signal)   qb.andWhere('job.matchReasons::text ILIKE :sig', { sig: `%${filters.signal}%` });
@@ -65,7 +99,10 @@ export class JobsService {
   }
 
   async setPipelineStage(id: string, stage: string): Promise<Job> {
-    await this.jobRepo.update(id, { pipelineStage: stage as PipelineStage });
+    await this.jobRepo.update(id, {
+      pipelineStage: stage as PipelineStage,
+      stageChangedAt: stage !== PipelineStage.NONE ? new Date() : null,
+    });
     return this.jobRepo.findOneByOrFail({ id });
   }
 
@@ -91,24 +128,72 @@ export class JobsService {
       .getMany();
   }
 
+  async getKnownUrlSet(): Promise<Set<string>> {
+    const rows = await this.jobRepo
+      .createQueryBuilder('job')
+      .select('job.url', 'url')
+      .getRawMany<{ url: string }>();
+    return new Set(rows.map(r => r.url));
+  }
+
   async upsertJob(data: Partial<Job> & {
     url: string;
+    salary?: string | null;
     aiScore?: number | null;
     aiAnalysis?: { fit: string; concerns: string | null } | null;
   }): Promise<{ job: Job; isNew: boolean }> {
-    const existing = await this.jobRepo.findOne({ where: { url: data.url } });
+    const normalizedUrl = normalizeJobUrl(data.url);
+
+    // 1. Primary dedup: normalised URL
+    let existing = await this.jobRepo.findOne({ where: { url: normalizedUrl } });
+
+    // 2. Secondary dedup: same company + same title (catches reposted jobs at a different URL)
+    if (!existing && data.company && data.title) {
+      existing = await this.jobRepo
+        .createQueryBuilder('job')
+        .leftJoin('job.company', 'company')
+        .where('company.id = :cid', { cid: (data.company as any).id })
+        .andWhere('LOWER(job.title) = LOWER(:title)', { title: data.title })
+        .andWhere('job.status != :exp', { exp: JobStatus.EXPIRED })
+        .getOne() ?? null;
+
+      if (existing) {
+        // Update the stored URL to the canonical one so future crawls hit the primary path
+        console.log(`[Jobs] Dedup by title: "${data.title}" — updating URL from ${existing.url} → ${normalizedUrl}`);
+        await this.jobRepo.update(existing.id, { url: normalizedUrl });
+      }
+    }
+
     if (existing) {
       const changed = data.descriptionHash && existing.descriptionHash !== data.descriptionHash;
       await this.jobRepo.update(existing.id, {
         lastChecked: new Date(),
         status: data.status ?? JobStatus.ACTIVE,
         ...(data.aiScore != null ? { aiScore: data.aiScore, aiAnalysis: data.aiAnalysis ?? null } : {}),
+        // Update salary if we just extracted one and didn't have one before
+        ...(data.salary != null && existing.salary == null ? { salary: data.salary } : {}),
         ...(changed ? { description: data.description, descriptionHash: data.descriptionHash, matchScore: data.matchScore, matchReasons: data.matchReasons } : {}),
       });
       return { job: await this.jobRepo.findOneByOrFail({ id: existing.id }), isNew: false };
     }
-    const job = this.jobRepo.create({ ...data, firstSeen: new Date(), lastChecked: new Date(), status: JobStatus.ACTIVE });
+
+    const job = this.jobRepo.create({
+      ...data,
+      url: normalizedUrl,
+      firstSeen: new Date(),
+      lastChecked: new Date(),
+      status: JobStatus.ACTIVE,
+    });
     return { job: await this.jobRepo.save(job), isNew: true };
+  }
+
+  countDismissedForCompany(companyId: string): Promise<number> {
+    return this.jobRepo
+      .createQueryBuilder('job')
+      .leftJoin('job.company', 'company')
+      .where('company.id = :companyId', { companyId })
+      .andWhere('job.status = :status', { status: JobStatus.DISMISSED })
+      .getCount();
   }
 
   async markExpired(url: string): Promise<void> {
@@ -122,14 +207,15 @@ export class JobsService {
   }
 
   async getStats(): Promise<Record<string, number>> {
-    const [total, active, unreviewed, expired, dismissed] = await Promise.all([
+    const [total, active, unreviewed, expired, dismissed, applied] = await Promise.all([
       this.jobRepo.count(),
       this.jobRepo.count({ where: { status: JobStatus.ACTIVE } }),
       this.jobRepo.count({ where: { reviewed: false, status: JobStatus.ACTIVE } }),
       this.jobRepo.count({ where: { status: JobStatus.EXPIRED } }),
       this.jobRepo.count({ where: { status: JobStatus.DISMISSED } }),
+      this.jobRepo.count({ where: { pipelineStage: PipelineStage.APPLIED } }),
     ]);
-    return { total, active, unreviewed, expired, dismissed };
+    return { total, active, unreviewed, expired, dismissed, applied };
   }
 
   async getLocations(): Promise<string[]> {

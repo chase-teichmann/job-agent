@@ -28,10 +28,20 @@ export interface Job {
   reviewed: boolean;
   pipelineStage: PipelineStage;
   notes: string | null;
+  stageChangedAt: string | null;
+  salary: string | null;
   firstSeen: string;
   lastChecked: string;
   postedAt: string | null;
   company: Company;
+}
+
+export interface CompanyValidateResult {
+  ok: boolean;
+  jobCount: number;
+  sample: string[];
+  strategy: string;
+  error?: string;
 }
 
 export interface CrawlRun {
@@ -58,9 +68,33 @@ export interface Company {
   careersUrl: string;
   crawlStrategy: string;
   apiEndpoint: string | null;
+  industry: string | null;
   active: boolean;
   lastCrawled: string | null;
   consecutiveFailures: number;
+}
+
+export interface FocusPreset {
+  id: string;
+  label: string;
+  prompt: string;
+}
+
+export interface HnDiscoveryResult {
+  suggestions: CompanySuggestion[];
+  threadTitle: string;
+  threadId: number;
+}
+
+export interface CompanySuggestion {
+  name: string;
+  careersUrl: string;
+  crawlStrategy: 'greenhouse' | 'lever' | 'ashby' | 'html';
+  apiEndpoint: string | null;
+  industry: string | null;
+  reason: string;
+  /** Set to the seed company name when this came from competitor expansion */
+  via?: string;
 }
 
 export interface JobsResponse {
@@ -74,6 +108,7 @@ export interface StatsResponse {
   unreviewed: number;
   expired: number;
   dismissed: number;
+  applied: number;
 }
 
 export interface CrawlResult {
@@ -81,7 +116,9 @@ export interface CrawlResult {
   updated: number;
   failed: number;
   aiScored: number;
+  dismissed?: number;
   runId: string;
+  mode?: 'discovery' | 'update';
 }
 
 export interface ResumeSignals {

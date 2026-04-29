@@ -19,14 +19,14 @@ export function resumeRoutes(resume: ResumeService) {
     resume.saveSignals(signals);
 
     const { rawText: _, ...safe } = signals;
-    return c.json(safe, 201);
+    return c.json({ message: 'Resume uploaded successfully', signals: safe }, 201);
   });
 
   app.get('/signals', async (c) => {
     const signals = resume.loadSignals();
-    if (!signals) return c.json(null);
+    if (!signals) return c.json({ signals: null });
     const { rawText: _, ...safe } = signals;
-    return c.json(safe);
+    return c.json({ signals: safe });
   });
 
   return app;

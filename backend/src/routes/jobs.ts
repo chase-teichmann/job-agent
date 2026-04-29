@@ -5,9 +5,10 @@ import { zValidator } from '@hono/zod-validator';
 import { JobsService } from '../modules/jobs/jobs.service';
 import { AiScorerService } from '../modules/ai/ai-scorer.service';
 import { ResumeService } from '../modules/resume/resume.service';
+import { CompaniesService } from '../modules/companies/companies.service';
 
 const matchesQuery = z.object({
-  minScore: z.coerce.number().int().min(1).max(20).optional(),
+  minScore: z.coerce.number().int().min(1).max(500).optional(),
   location: z.string().max(200).optional(),
   signal:   z.string().max(100).optional(),
 });
@@ -24,7 +25,7 @@ const allJobsQuery = z.object({
   signal:   z.string().max(100).optional(),
 });
 
-export function jobsRoutes(jobs: JobsService, ai: AiScorerService, resume: ResumeService) {
+export function jobsRoutes(jobs: JobsService, ai: AiScorerService, resume: ResumeService, companies: CompaniesService) {
   const app = new Hono();
 
   app.get('/matches', zValidator('query', matchesQuery), async (c) => {
@@ -56,6 +57,11 @@ export function jobsRoutes(jobs: JobsService, ai: AiScorerService, resume: Resum
 
   app.patch('/:id/dismiss', async (c) => {
     const job = await jobs.dismiss(c.req.param('id'));
+    // Auto-disable the company after 2 dismissals so it stops surfacing
+    const dismissedCount = await jobs.countDismissedForCompany(job.company.id);
+    if (dismissedCount >= 2) {
+      await companies.disableCompany(job.company.id);
+    }
     return c.json(job);
   });
 

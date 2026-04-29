@@ -1,8 +1,19 @@
 import axios from 'axios';
 import type {
   Job, JobsResponse, StatsResponse, CrawlResult, CrawlerStatus,
-  Company, JobFilters, ResumeSignals, CrawlRun, PipelineStage,
+  Company, JobFilters, ResumeSignals, CrawlRun, PipelineStage, CompanySuggestion,
+  CompanyValidateResult, FocusPreset, HnDiscoveryResult,
 } from '../../shared/types';
+
+// ── Error extraction ──────────────────────────────────────────────────────────
+// Reads the backend's structured { message } field out of Axios errors so
+// the UI can display the actual server error instead of a generic network message.
+export function apiErrorMessage(err: unknown, fallback = 'Request failed'): string {
+  if (axios.isAxiosError(err)) {
+    return (err.response?.data as { message?: string })?.message ?? err.message ?? fallback;
+  }
+  return (err as Error)?.message ?? fallback;
+}
 
 const api = axios.create({
   baseURL: '/api',
@@ -42,10 +53,23 @@ export const companiesApi = {
     api.post<Company>('/companies', data).then(r => r.data),
   toggle: (id: string) =>
     api.patch<Company>(`/companies/${id}/toggle`).then(r => r.data),
+  suggest: (context?: string) =>
+    api.post<{ suggestions: CompanySuggestion[] }>('/companies/suggest', { context }).then(r => r.data),
+  suggestBatch: (focuses: string[], context?: string) =>
+    api.post<{ suggestions: CompanySuggestion[] }>('/companies/suggest', { focuses, context }).then(r => r.data),
+  getFocusPresets: () =>
+    api.get<FocusPreset[]>('/companies/suggest/focuses').then(r => r.data),
+  fromHn: () =>
+    api.post<HnDiscoveryResult>('/companies/suggest/hn').then(r => r.data),
+  validate: (data: { careersUrl: string; crawlStrategy?: string; apiEndpoint?: string; name?: string }) =>
+    api.post<CompanyValidateResult>('/companies/validate', data).then(r => r.data),
+  getHealth: () =>
+    api.get<{ id: string; name: string; consecutiveFailures: number; careersUrl: string }[]>('/companies/health').then(r => r.data),
 };
 
 export const crawlerApi = {
-  trigger: () => api.post<CrawlResult>('/crawler/run').then(r => r.data),
+  discover: () => api.post<CrawlResult>('/crawler/run', { mode: 'discovery' }).then(r => r.data),
+  update:   () => api.post<CrawlResult>('/crawler/run', { mode: 'update' }).then(r => r.data),
   getStatus: () => api.get<CrawlerStatus>('/crawler/status').then(r => r.data),
   getRuns: (limit = 20) =>
     api.get<CrawlRun[]>('/crawler/runs', { params: { limit } }).then(r => r.data),
@@ -56,7 +80,7 @@ import type { ScorerConfig } from '../../shared/types';
 export const scorerApi = {
   getConfig: () => api.get<ScorerConfig>('/scorer/config').then(r => r.data),
   saveConfig: (config: ScorerConfig) => api.put<ScorerConfig>('/scorer/config', config).then(r => r.data),
-  rescore: () => api.post<{ updated: number; durationMs: number }>('/scorer/rescore').then(r => r.data),
+  rescore: () => api.post<{ updated: number; dismissed: number; threshold: number; durationMs: number }>('/scorer/rescore').then(r => r.data),
 };
 
 export const resumeApi = {

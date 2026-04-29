@@ -89,10 +89,27 @@ async function seed() {
     password: process.env.DB_PASSWORD ?? 'postgres',
     database: process.env.DB_NAME ?? 'job_agent',
     entities: [Company, Job],
-    synchronize: true,
+    synchronize: false,  // Managed manually below
   });
 
   await ds.initialize();
+
+  // TypeORM needs typeorm_metadata to track GENERATED columns (like search_vector).
+  // It doesn't auto-create this table on fresh DBs when no entity has GENERATED columns.
+  // We create it first so synchronize() can run cleanly whether this is a fresh DB or
+  // a DB that already has the search_vector column from a prior seed run.
+  await ds.query(`
+    CREATE TABLE IF NOT EXISTS "typeorm_metadata" (
+      "type"     varchar NOT NULL,
+      "database" varchar,
+      "schema"   varchar,
+      "table"    varchar,
+      "name"     varchar NOT NULL,
+      "value"    text
+    )
+  `);
+
+  await ds.synchronize();
   const repo = ds.getRepository(Company);
 
   let created = 0;

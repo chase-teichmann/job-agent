@@ -65,9 +65,17 @@ export class Job {
   @Column({ type: 'enum', enum: PipelineStage, default: PipelineStage.NONE })
   pipelineStage: PipelineStage;
 
+  /** Extracted salary range, e.g. "$120k – $160k" or "£80,000 – £100,000" */
+  @Column({ type: 'varchar', nullable: true })
+  salary: string | null;
+
   /** Free-text notes per job — e.g. "emailed recruiter 5/2", "waiting on response" */
   @Column({ type: 'text', nullable: true })
   notes: string | null;
+
+  /** Timestamp of the most recent pipeline stage change — used to show "applied 3 days ago" */
+  @Column({ type: 'timestamptz', nullable: true })
+  stageChangedAt: Date | null;
 
   /** AI-generated score (1–10). Null if AI scoring not configured or not yet run. */
   @Column({ type: 'int', nullable: true })

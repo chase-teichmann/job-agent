@@ -4,12 +4,19 @@ import { zValidator } from '@hono/zod-validator';
 import { rateLimit } from '../middleware/rate-limit';
 import { CrawlerService } from '../modules/crawler/crawler.service';
 
+const runBody = z.object({
+  mode: z.enum(['discovery', 'update']).default('discovery'),
+});
+
 export function crawlerRoutes(crawler: CrawlerService) {
   const app = new Hono();
 
-  // Trigger a full crawl — rate-limited to 2 per minute
-  app.post('/run', rateLimit(2, 60_000), async (c) => {
-    const result = await crawler.runCrawl();
+  // Trigger a crawl — rate-limited to 2 per minute.
+  // mode=discovery (default): fetch ATS listings, skip URLs already in DB, add new matching jobs.
+  // mode=update: rescore all existing active jobs and dismiss any that no longer qualify.
+  app.post('/run', rateLimit(2, 60_000), zValidator('json', runBody), async (c) => {
+    const { mode } = c.req.valid('json');
+    const result = await crawler.runCrawl(mode);
     return c.json(result);
   });
 

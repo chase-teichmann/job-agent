@@ -21,6 +21,10 @@ export class Company {
   @Column({ nullable: true })
   apiEndpoint: string; // for ATS APIs (Lever, Greenhouse, Ashby)
 
+  /** High-level industry category, e.g. "Developer tooling", "Fintech", "E-commerce" */
+  @Column({ nullable: true })
+  industry: string | null;
+
   @Column({ default: true })
   active: boolean;
 

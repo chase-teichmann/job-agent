@@ -1,0 +1,54 @@
+Over six years at ReturnLogic, I grew into the engineer responsible for revenue-critical return calculations,
+ingestion pipelines, and billing infrastructure as the platform scaled rapidly. I led architectural changes and
+performance optimizations across the stack, strengthening reliability and retailer trust. I build with long-term
+ownership in mind, using AI as a force multiplier to increase velocity without sacrificing quality. I’m seeking a
+growth-stage environment where I can contribute meaningfully to core systems, solve complex business
+problems, and create customer-centric software.
+WORK EXPERIENCE
+Full-Stack Software Engineer | ReturnLogic | June 2019 - January 2026
+●
+Helped lead the company to acquisition in 2026 by a major competitor in the reverse logistics space
+●
+Led the development of key features that diﬀerentiated ReturnLogic from its competitors, including
+third party warranties, instant exchanges, product bundles, return analytics, automated return
+processing, fully customizable returns portals, and the return rules engine
+●
+Developed an automatic billing system with Recurly, eﬀectively handling transactions, invoices, and
+usage reports, significantly reducing time spent on accounting for the VP of Operations by 90%
+●
+Developed internal operations tools, including a dashboard for onboarding new clients in Angular, and
+a metrics service that sent daily status/health reports to the executive team
+●
+Worked closely with the VP of Product and the Customer Success team to refine features based on
+user feedback, with a focus on improving the user experience and ensuring consistent UI design
+Backend Experience
+●
+Migrated the original codebase from JavaScript to TypeScript, improving the codebase’s
+maintainability and scalability, and developed a public API in TypeScript
+●
+Led the transition of database operations from hundreds of stored procedures to an ORM-based
+implementation with Sequelize for cleaner, more maintainable code.
+●
+Navigated through a major outage on a one week timeline where data ingestion with webhooks was
+disabled by Shopify, and had to be rewritten using polling
+●
+Led implementation of a chat feature with an abstraction layer over LLM providers, initially using
+OpenAI, allowing future integration with alternative models.
+Infrastructure Experience
+●
+Automated the process for retailers to customize their returns portal URL, involving the issuance of
+SSL certificates, linking CNAME records, and deploying code to a specialized CloudFront distribution
+●
+●
+Built a deployment process for public API documentation using AWS S3, CloudFront, and Bitbucket
+Optimized slow queries that were impacted by the business scaling 30x, boosting platform-wide
+performance through trigram indexing, compound indexes, and materialized views
+●
+Implemented a PDF and image uploading service, incorporating image compression and S3 storage
+DEVELOPMENT SKILLS AND EXPERIENCE
+Front-End: AngularJS | Angular | React Native | ReactJS | JavaScript | HTML | SASS | CSS | Gulp
+Back-End: TypeScript | Node.js | TSOA | SQL | PostgreSQL | Redis | Firebase | A/B Testing | REST | GraphQL
+AWS Experience: S3 | CloudFront | ACM | ECS | SQS | CloudWatch | Route 53 | Lambda | Fargate
+Integrations: Shopify | BigCommerce | OpenAI | Recurly | Mailchimp | DataDog | LaunchDarkly | EasyPost
+Other Tools and Services: Docker | Terraform | Jest | OAuth | ESLint | Kong | Sequelize | Git | Bitbucket | Jira
+
